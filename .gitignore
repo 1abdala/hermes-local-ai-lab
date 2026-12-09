@@ -1,0 +1,17 @@
+# never commit secrets or local state
+.env
+.env.*
+*.pem
+*_deploy
+*_deploy.pub
+cookies*.txt
+*.db
+*.sqlite*
+scripts/private_terms.txt
+
+# python / tooling
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
