@@ -46,6 +46,7 @@ FORBIDDEN = re.compile(
     r".*\.sqlite3?|.*\.db)$"
 )
 ALLOW_LINE = re.compile(r"<[A-Z0-9_]+>")  # placeholder lines are fine
+DATE_LIKE = re.compile(r"(19|20)\d\d-[01]\d-[0-3]\d(\s|T|$)")  # ISO dates / timestamps
 
 
 def staged_files(all_files: bool = False) -> list[str]:
@@ -89,6 +90,8 @@ def main() -> int:
                 for m in re.finditer(pat, line):
                     if name == "secret assignment" and ALLOW_LINE.search(line):
                         continue
+                    if name == "phone number" and DATE_LIKE.match(m.group(0)):
+                        continue  # "2026-12-09 04:05:04" is a timestamp, not a phone number
                     findings.append((f, n, name, m.group(0)))
             low = line.lower()
             for t in terms:

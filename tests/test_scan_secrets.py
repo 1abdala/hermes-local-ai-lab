@@ -58,6 +58,11 @@ def test_placeholders_and_example_domains_pass(repo: Path) -> None:
     assert r.returncode == 0, r.stdout
 
 
+def test_timestamps_are_not_phone_numbers(repo: Path) -> None:
+    r = _scan(repo, "meta.json", '{"finished": "2026-12-09 04:05:04 UTC"}\n')
+    assert r.returncode == 0, r.stdout
+
+
 def test_env_file_is_forbidden(repo: Path) -> None:
     r = _scan(repo, ".env", "X=1\n")
     assert r.returncode == 1 and "forbidden file type" in r.stdout
