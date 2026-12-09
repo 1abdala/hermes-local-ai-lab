@@ -1,4 +1,4 @@
-"""Run the 20 fictional prompts through the local and/or the cloud model.
+"""Run the fictional prompts through the local and/or the cloud model.
 
 Writes one JSON line per (case, backend) to ``results/raw_<backend>.jsonl`` with the answer
 text and measurements. Scoring and the report are separate steps (``make_report.py``), so a
@@ -7,6 +7,7 @@ slow local run never has to be repeated just to change the report.
 Usage:
     python -m benchmark.run_benchmark --backend local --model qwen2.5:1.5b
     python -m benchmark.run_benchmark --backend cloud --model claude-opus-5-5
+    python -m benchmark.run_benchmark --backend local --model qwen2.5:1.5b --suite property
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ import time
 from pathlib import Path
 
 from benchmark.backends import ClaudeCliBackend, OllamaBackend
-from benchmark.tasks import build_messages, load_prompts
+from benchmark.tasks import build_messages, load_prompts, load_property_prompts
 
 RESULTS = Path(__file__).resolve().parents[1] / "results"
 
@@ -63,17 +64,29 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--backend", choices=["local", "cloud"], required=True)
     p.add_argument("--model", required=True)
+    p.add_argument(
+        "--suite",
+        choices=["university", "property"],
+        default="university",
+        help="Which benchmark suite to run",
+    )
     p.add_argument("--ids", nargs="*", help="only these case ids")
     a = p.parse_args()
 
     backend = OllamaBackend(a.model) if a.backend == "local" else ClaudeCliBackend(a.model)
-    cases = [c for c in load_prompts() if not a.ids or c["id"] in a.ids]
+    if a.suite == "property":
+        cases = [c for c in load_property_prompts() if not a.ids or c["id"] in a.ids]
+        out_path = RESULTS / f"raw_{a.backend}_property.jsonl"
+        meta_path = RESULTS / f"meta_{a.backend}_property.json"
+    else:
+        cases = [c for c in load_prompts() if not a.ids or c["id"] in a.ids]
+        out_path = RESULTS / f"raw_{a.backend}.jsonl"
+        meta_path = RESULTS / f"meta_{a.backend}.json"
     RESULTS.mkdir(exist_ok=True)
-    out_path = RESULTS / f"raw_{a.backend}.jsonl"
     sampler = PeakRss() if a.backend == "local" else None
     if sampler:
         sampler.start()
-    print(f"{backend.label}: {len(cases)} cases -> {out_path.name}")
+    print(f"{backend.label}: {len(cases)} cases ({a.suite}) -> {out_path.name}")
     with open(out_path, "w", encoding="utf-8") as f:
         for case in cases:
             system, user = build_messages(case)
@@ -83,6 +96,7 @@ def main() -> None:
                 "task": case["task"],
                 "backend": a.backend,
                 "model": a.model,
+                "suite": a.suite,
                 **res.to_dict(),
             }
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
@@ -93,12 +107,13 @@ def main() -> None:
         "backend": a.backend,
         "label": backend.label,
         "model": a.model,
+        "suite": a.suite,
         "host": f"{platform.system()} {platform.release()}",
         "finished": time.strftime("%Y-%m-%d %H:%M:%S %Z"),
     }
     if sampler:
         meta["runner_peak_rss_mb"] = round(sampler.stop(), 1)
-    (RESULTS / f"meta_{a.backend}.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    meta_path.write_text(json.dumps(meta, indent=2), encoding="utf-8")
     print(json.dumps(meta))
 
 

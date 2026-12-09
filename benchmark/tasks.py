@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 
 PROMPTS_FILE = Path(__file__).with_name("prompts.jsonl")
+PROPERTY_PROMPTS_FILE = Path(__file__).with_name("property_prompts.jsonl")
 
 SYSTEM = {
     "summarize": (
@@ -20,7 +21,7 @@ SYSTEM = {
         "Extract every deadline from the email. Reply with JSON only, no other text: "
         '{"deadlines": [{"item": "...", "date": "YYYY-MM-DD", "time": "HH:MM or null"}]}. '
         'Use 24-hour time and null when no time is given. Resolve relative dates ("this '
-        'Friday", "in two weeks") using the email\'s Date header. If a deadline was moved, '
+        'Friday", "in two weeks") using the email\\\'s Date header. If a deadline was moved, '
         "give only the new one. Start dates of events are not deadlines. If there are no "
         'deadlines, reply {"deadlines": []}.'
     ),
@@ -36,11 +37,39 @@ SYSTEM = {
         "low = informational, no action needed. Reply with JSON only, no other text: "
         '{"urgency": "high|medium|low", "reason": "one short sentence"}'
     ),
+    "summarize_lead": (
+        "You summarise a property buyer's enquiry for a busy agent. Write at most 3 bullet "
+        "points and at most 60 words in total. Keep every budget figure, location, property "
+        "type, bedroom count, timeline and special requirement. Do not add information that is "
+        "not in the enquiry."
+    ),
+    "extract_lead_info": (
+        "Extract structured lead information from the property enquiry. Reply with JSON only, "
+        "no other text. Extract: budget_min (int, MYR), budget_max (int, MYR), location (list "
+        "of strings), property_type (list of strings), bedrooms (int or list of ints), "
+        "timeline (YYYY-MM-DD or null), freehold_preferred (bool), first_time_buyer (bool), "
+        "myhome_eligible (bool), nationality (string), and any optional fields present "
+        "(bathrooms, leasehold_min_years, target_yield, land_size_sqft_min, zoning, scheme). "
+        "If a field is not mentioned, use null or empty list as appropriate."
+    ),
+    "classify_priority": (
+        "Classify the lead priority for a property agent. high = ready to transact within 2 "
+        "months, clear budget, pre-approved or strong profile; medium = serious but needs "
+        "more time, comparisons, or financing guidance; low = early research, vague "
+        "requirements, no timeline. Reply with JSON only, no other text: "
+        '{"priority": "high|medium|low", "reason": "one short sentence"}'
+    ),
 }
 
 
 def load_prompts(path: Path = PROMPTS_FILE) -> list[dict]:
     """The 20 fictional test cases (one JSON object per line)."""
+    with open(path, encoding="utf-8") as f:
+        return [json.loads(line) for line in f if line.strip()]
+
+
+def load_property_prompts(path: Path = PROPERTY_PROMPTS_FILE) -> list[dict]:
+    """The 20 fictional property test cases (one JSON object per line)."""
     with open(path, encoding="utf-8") as f:
         return [json.loads(line) for line in f if line.strip()]
 

@@ -1,0 +1,9 @@
+{
+  "backend": "local",
+  "label": "qwen2.5:1.5b (Ollama, local)",
+  "model": "qwen2.5:1.5b",
+  "suite": "property",
+  "host": "Linux 7.0.0-1020-azure",
+  "finished": "2026-12-09 06:03:59 UTC",
+  "runner_peak_rss_mb": 1183.0
+}

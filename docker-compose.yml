@@ -1,0 +1,17 @@
+version: "3.8"
+
+services:
+  benchmark-runner:
+    build: .
+    container_name: hermes-local-ai-lab-runner
+    environment:
+      - LOCAL_LLM_BASE_URL=http://host.docker.internal:11434/v1
+      - LOCAL_LLM_MODEL=qwen2.5:1.5b
+    volumes:
+      - ./results:/app/results
+      - ./benchmark:/app/benchmark
+    profiles:
+      - benchmark
+    command: python -m benchmark.run_benchmark --backend local --model qwen2.5:1.5b --suite property
+
+  # Note: Ollama runs on host machine by default to share local model weights (~/.ollama or ~/opt/ollama).

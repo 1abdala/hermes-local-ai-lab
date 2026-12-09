@@ -1,36 +1,50 @@
 """Score the raw runs and write the results tables.
 
-Reads ``results/raw_local.jsonl`` and ``results/raw_cloud.jsonl`` and writes:
+Reads ``results/raw_local.jsonl`` and ``results/raw_cloud.jsonl`` (university suite) and
+``results/raw_local_property.jsonl`` and ``results/raw_cloud_property.jsonl`` (property suite)
+and writes:
 
-* ``results/scores.csv``: one row per (case, backend) with every measurement and score
-* ``results/summary.md``: per-task averages for both backends (the README table)
-* ``results/examples.md``: answers side by side, so the automatic scores can be checked by eye
+* ``results/scores.csv`` / ``results/scores_property.csv``: one row per (case, backend) with
+  every measurement and score
+* ``results/summary.md`` / ``results/summary_property.md``: per-task averages for both backends
+* ``results/examples.md`` / ``results/examples_property.md``: answers side by side
 
-Usage: python -m benchmark.make_report
+Usage: python -m benchmark.make_report [--suite university|property|both]
 """
 
 from __future__ import annotations
 
+import argparse
 import csv
 import json
 import statistics as st
 from pathlib import Path
 
 from benchmark.scoring import score_case
-from benchmark.tasks import load_prompts
+from benchmark.tasks import load_prompts, load_property_prompts
 
 RESULTS = Path(__file__).resolve().parents[1] / "results"
-TASKS = ["summarize", "extract_deadlines", "draft_reply", "classify_urgency"]
-TASK_NAMES = {
+
+UNI_TASKS = ["summarize", "extract_deadlines", "draft_reply", "classify_urgency"]
+UNI_TASK_NAMES = {
     "summarize": "Summarise announcement",
     "extract_deadlines": "Extract deadlines",
     "draft_reply": "Draft reply",
     "classify_urgency": "Classify urgency",
 }
 
+PROP_TASKS = ["summarize_lead", "extract_lead_info", "draft_reply", "classify_priority"]
+PROP_TASK_NAMES = {
+    "summarize_lead": "Summarise lead enquiry",
+    "extract_lead_info": "Extract lead info",
+    "draft_reply": "Draft WhatsApp reply",
+    "classify_priority": "Classify lead priority",
+}
 
-def load_raw(backend: str) -> dict[str, dict]:
-    path = RESULTS / f"raw_{backend}.jsonl"
+
+def load_raw(backend: str, suite: str) -> dict[str, dict]:
+    suffix = "_property" if suite == "property" else ""
+    path = RESULTS / f"raw_{backend}{suffix}.jsonl"
     if not path.exists():
         return {}
     with open(path, encoding="utf-8") as f:
@@ -46,10 +60,24 @@ def _fmt(x: float | None, nd: int = 2, suffix: str = "") -> str:
     return "n/a" if x is None else f"{x:.{nd}f}{suffix}"
 
 
-def main() -> None:
-    cases = load_prompts()
-    raw = {b: load_raw(b) for b in ("local", "cloud")}
-    meta = {b: json.loads(p.read_text()) for b in raw if (p := RESULTS / f"meta_{b}.json").exists()}
+def generate_report(suite: str) -> None:
+    if suite == "university":
+        cases = load_prompts()
+        tasks = UNI_TASKS
+        task_names = UNI_TASK_NAMES
+        suffix = ""
+    else:
+        cases = load_property_prompts()
+        tasks = PROP_TASKS
+        task_names = PROP_TASK_NAMES
+        suffix = "_property"
+
+    raw = {b: load_raw(b, suite) for b in ("local", "cloud")}
+    meta = {
+        b: json.loads(p.read_text())
+        for b in raw
+        if (p := RESULTS / f"meta_{b}{suffix}.json").exists()
+    }
     rows = []
     for case in cases:
         for backend, runs in raw.items():
@@ -78,14 +106,17 @@ def main() -> None:
                     ),
                 }
             )
-    with open(RESULTS / "scores.csv", "w", newline="", encoding="utf-8") as f:
+
+    # scores CSV
+    csv_path = RESULTS / f"scores{suffix}.csv"
+    with open(csv_path, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]))
         w.writeheader()
         w.writerows(rows)
 
-    # ---- summary table
+    # summary table
     present = [b for b in ("local", "cloud") if raw[b]]
-    lines = ["# Benchmark summary", ""]
+    lines = [f"# Benchmark summary ({suite} suite)", ""]
     for b in present:
         m = meta.get(b, {})
         lines.append(
@@ -112,8 +143,8 @@ def main() -> None:
             r[key] for r in rows if r["backend"] == backend and (task is None or r["task"] == task)
         ]
 
-    for task in [*TASKS, None]:
-        name = TASK_NAMES.get(task, "**All 20**")
+    for task in [*tasks, None]:
+        name = task_names.get(task, f"**All {len(cases)}**")
         vj = [v for v in pick(task, "local", "valid_json") if v is not None]
         cost = sum(c or 0 for c in pick(task, "cloud", "cost_usd"))
         lines.append(
@@ -129,18 +160,18 @@ def main() -> None:
         f"Local generation speed: {_fmt(tps, 1)} tokens/s (mean over prompts, "
         "decode only, from Ollama's eval_count / eval_duration).",
     ]
-    (RESULTS / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (RESULTS / f"summary{suffix}.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
-    # ---- side-by-side examples
+    # side-by-side examples
     ex = [
-        "# Answers side by side",
+        f"# Answers side by side ({suite} suite)",
         "",
         "All inputs are fictional. Scores come from `benchmark/scoring.py`.",
         "",
     ]
     for case in cases:
         ex += [
-            f"## {case['id']} · {TASK_NAMES[case['task']]}",
+            f"## {case['id']} · {task_names[case['task']]}",
             "",
             "<details><summary>Input</summary>",
             "",
@@ -164,8 +195,18 @@ def main() -> None:
                 "```",
                 "",
             ]
-    (RESULTS / "examples.md").write_text("\n".join(ex), encoding="utf-8")
-    print((RESULTS / "summary.md").read_text())
+    (RESULTS / f"examples{suffix}.md").write_text("\n".join(ex), encoding="utf-8")
+    print((RESULTS / f"summary{suffix}.md").read_text())
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p.add_argument("--suite", choices=["university", "property", "both"], default="both")
+    a = p.parse_args()
+    if a.suite in ("university", "both"):
+        generate_report("university")
+    if a.suite in ("property", "both"):
+        generate_report("property")
 
 
 if __name__ == "__main__":

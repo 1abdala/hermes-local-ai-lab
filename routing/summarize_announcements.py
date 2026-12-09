@@ -32,10 +32,24 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-BASE_URL = os.environ.get("LOCAL_LLM_BASE_URL", "http://127.0.0.1:11434/v1").rstrip("/")
-MODEL = os.environ.get("LOCAL_LLM_MODEL", "qwen2.5:1.5b")
-INBOX = Path(os.environ.get("ANNOUNCE_INBOX", "~/.hermes/lab/announcements")).expanduser()
-STATE = Path(os.environ.get("ANNOUNCE_STATE", "~/.hermes/lab/announcements_done.json")).expanduser()
+
+def get_base_url() -> str:
+    return os.environ.get("LOCAL_LLM_BASE_URL", "http://127.0.0.1:11434/v1").rstrip("/")
+
+
+def get_model() -> str:
+    return os.environ.get("LOCAL_LLM_MODEL", "qwen2.5:1.5b")
+
+
+def get_inbox() -> Path:
+    return Path(os.environ.get("ANNOUNCE_INBOX", "~/.hermes/lab/announcements")).expanduser()
+
+
+def get_state_path() -> Path:
+    return Path(
+        os.environ.get("ANNOUNCE_STATE", "~/.hermes/lab/announcements_done.json")
+    ).expanduser()
+
 
 # Same instruction as the benchmark's "summarize" task, so the benchmark score applies.
 SYSTEM = (
@@ -49,14 +63,14 @@ def chat(text: str, timeout: float = 300) -> tuple[str, float]:
     """One request to the OpenAI-compatible endpoint; returns (answer, seconds)."""
     body = json.dumps(
         {
-            "model": MODEL,
+            "model": get_model(),
             "temperature": 0,
             "max_tokens": 200,
             "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": text}],
         }
     ).encode()
     req = urllib.request.Request(
-        f"{BASE_URL}/chat/completions",
+        f"{get_base_url()}/chat/completions",
         data=body,
         headers={
             "Content-Type": "application/json",
@@ -71,11 +85,13 @@ def chat(text: str, timeout: float = 300) -> tuple[str, float]:
 
 
 def main() -> int:
-    done = set(json.loads(STATE.read_text())) if STATE.exists() else set()
-    new = sorted(p for p in INBOX.glob("*.txt") if p.name not in done)
+    state_path = get_state_path()
+    inbox = get_inbox()
+    done = set(json.loads(state_path.read_text())) if state_path.exists() else set()
+    new = sorted(p for p in inbox.glob("*.txt") if p.name not in done)
     if not new:
         return 0  # empty stdout = Hermes delivers nothing
-    out = [f"📢 {len(new)} new announcement(s), summarised locally by {MODEL}:"]
+    out = [f"📢 {len(new)} new announcement(s), summarised locally by {get_model()}:"]
     for p in new:
         text = p.read_text(encoding="utf-8")
         subject = next(
@@ -92,8 +108,8 @@ def main() -> int:
             continue  # not marked done, so the next run retries it
         out.append(f"\n*{subject}* ({secs:.0f} s)\n{summary}")
         done.add(p.name)
-    STATE.parent.mkdir(parents=True, exist_ok=True)
-    STATE.write_text(json.dumps(sorted(done)))
+    state_path.parent.mkdir(parents=True, exist_ok=True)
+    state_path.write_text(json.dumps(sorted(done)))
     print("\n".join(out))
     return 0
 

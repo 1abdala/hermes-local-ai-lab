@@ -1,0 +1,41 @@
+id,task,backend,model,score,valid_json,wall_s,input_tokens,output_tokens,gen_tokens_per_s,cost_usd,error,details
+P1,summarize_lead,local,qwen2.5:1.5b,1.0,,18.29,174,60,14.4,0.0,,"{""coverage"": 1.0, ""length_ok"": true, ""no_new_dates"": true, ""words"": 33, ""missed"": []}"
+P1,summarize_lead,cloud,claude-opus-5-5,0.0,,2.78,,,,,"You've hit your weekly limit · resets Dec 12, 9pm (UTC)",{}
+P2,summarize_lead,local,qwen2.5:1.5b,0.925,,7.99,180,64,14.4,0.0,,"{""coverage"": 0.875, ""length_ok"": true, ""no_new_dates"": true, ""words"": 40, ""missed"": [""4 bedroom""]}"
+P2,summarize_lead,cloud,claude-opus-5-5,0.0,,1.77,,,,,"You've hit your weekly limit · resets Dec 12, 9pm (UTC)",{}
+P3,summarize_lead,local,qwen2.5:1.5b,1.0,,10.32,194,90,14.1,0.0,,"{""coverage"": 1.0, ""length_ok"": true, ""no_new_dates"": true, ""words"": 39, ""missed"": []}"
+P3,summarize_lead,cloud,claude-opus-5-5,0.0,,1.71,,,,,"You've hit your weekly limit · resets Dec 12, 9pm (UTC)",{}
+P4,summarize_lead,local,qwen2.5:1.5b,1.0,,6.68,164,53,14.5,0.0,,"{""coverage"": 1.0, ""length_ok"": true, ""no_new_dates"": true, ""words"": 31, ""missed"": []}"
+P4,summarize_lead,cloud,claude-opus-5-5,0.0,,1.78,,,,,"You've hit your weekly limit · resets Dec 12, 9pm (UTC)",{}
+P5,summarize_lead,local,qwen2.5:1.5b,0.829,,8.71,191,69,14.3,0.0,,"{""coverage"": 0.7142857142857143, ""length_ok"": true, ""no_new_dates"": true, ""words"": 36, ""missed"": [""first-time"", ""asap""]}"
+P5,summarize_lead,cloud,claude-opus-5-5,0.0,,1.7,,,,,"You've hit your weekly limit · resets Dec 12, 9pm (UTC)",{}
+P6,draft_reply,local,qwen2.5:1.5b,0.85,,9.64,191,56,14.2,0.0,,"{""coverage"": 1.0, ""length_ok"": true, ""signed"": false, ""no_placeholder"": true, ""words"": 35, ""missed"": []}"
+P6,draft_reply,cloud,claude-opus-5-5,0.0,,1.89,,,,,"You've hit your weekly limit · resets Dec 12, 9pm (UTC)",{}
+P7,draft_reply,local,qwen2.5:1.5b,1.0,,12.94,208,106,14.1,0.0,,"{""coverage"": 1.0, ""length_ok"": true, ""signed"": true, ""no_placeholder"": true, ""words"": 80, ""missed"": []}"
+P7,draft_reply,cloud,claude-opus-5-5,0.0,,1.89,,,,,"You've hit your weekly limit · resets Dec 12, 9pm (UTC)",{}
+P8,draft_reply,local,qwen2.5:1.5b,0.9,,10.78,214,88,14.1,0.0,,"{""coverage"": 1.0, ""length_ok"": true, ""signed"": true, ""no_placeholder"": false, ""words"": 57, ""missed"": []}"
+P8,draft_reply,cloud,claude-opus-5-5,0.0,,1.68,,,,,"You've hit your weekly limit · resets Dec 12, 9pm (UTC)",{}
+P9,draft_reply,local,qwen2.5:1.5b,1.0,,15.53,232,145,13.9,0.0,,"{""coverage"": 1.0, ""length_ok"": true, ""signed"": true, ""no_placeholder"": true, ""words"": 106, ""missed"": []}"
+P9,draft_reply,cloud,claude-opus-5-5,0.0,,1.75,,,,,"You've hit your weekly limit · resets Dec 12, 9pm (UTC)",{}
+P10,draft_reply,local,qwen2.5:1.5b,0.775,,10.21,231,72,14.1,0.0,,"{""coverage"": 0.875, ""length_ok"": true, ""signed"": false, ""no_placeholder"": true, ""words"": 50, ""missed"": [""20%""]}"
+P10,draft_reply,cloud,claude-opus-5-5,0.0,,1.88,,,,,"You've hit your weekly limit · resets Dec 12, 9pm (UTC)",{}
+P11,extract_lead_info,local,qwen2.5:1.5b,0.65,True,18.42,256,146,13.7,0.0,,"{""valid_json"": true, ""field_scores"": {""budget_min"": 0.0, ""budget_max"": 0.0, ""location"": 1.0, ""property_type"": 0.5, ""bedrooms"": 1.0, ""timeline"": 0.0, ""freehold_preferred"": 1.0, ""first_time_buyer"": 1.0, ""myhome_eligible"": 1.0, ""nationality"": 1.0}}"
+P11,extract_lead_info,cloud,claude-opus-5-5,0.0,,1.7,,,,,"You've hit your weekly limit · resets Dec 12, 9pm (UTC)",{}
+P12,extract_lead_info,local,qwen2.5:1.5b,0.542,True,15.33,249,163,13.7,0.0,,"{""valid_json"": true, ""field_scores"": {""budget_min"": 1.0, ""budget_max"": 1.0, ""location"": 1.0, ""property_type"": 0.5, ""bedrooms"": 1.0, ""timeline"": 0.0, ""freehold_preferred"": 0.0, ""first_time_buyer"": 1.0, ""myhome_eligible"": 0.0, ""nationality"": 1.0, ""bathrooms"": 0.0, ""leasehold_min_years"": 0.0}}"
+P12,extract_lead_info,cloud,claude-opus-5-5,0.0,,1.7,,,,,"You've hit your weekly limit · resets Dec 12, 9pm (UTC)",{}
+P13,extract_lead_info,local,qwen2.5:1.5b,0.417,True,15.01,257,156,13.8,0.0,,"{""valid_json"": true, ""field_scores"": {""budget_min"": 0.0, ""budget_max"": 0.0, ""location"": 0.5, ""property_type"": 0.5, ""bedrooms"": 1.0, ""timeline"": 0.0, ""freehold_preferred"": 0.0, ""first_time_buyer"": 1.0, ""myhome_eligible"": 0.0, ""nationality"": 1.0, ""leasehold_min_years"": 0.0, ""target_yield"": 1.0}}"
+P13,extract_lead_info,cloud,claude-opus-5-5,0.0,,1.7,,,,,"You've hit your weekly limit · resets Dec 12, 9pm (UTC)",{}
+P14,extract_lead_info,local,qwen2.5:1.5b,0.727,True,15.48,256,163,13.7,0.0,,"{""valid_json"": true, ""field_scores"": {""budget_min"": 1.0, ""budget_max"": 1.0, ""location"": 0.5, ""property_type"": 0.5, ""timeline"": 0.0, ""freehold_preferred"": 1.0, ""first_time_buyer"": 1.0, ""myhome_eligible"": 1.0, ""nationality"": 0.0, ""land_size_sqft_min"": 1.0, ""zoning"": 1.0}}"
+P14,extract_lead_info,cloud,claude-opus-5-5,0.0,,1.83,,,,,"You've hit your weekly limit · resets Dec 12, 9pm (UTC)",{}
+P15,extract_lead_info,local,qwen2.5:1.5b,0.455,True,13.27,230,144,13.8,0.0,,"{""valid_json"": true, ""field_scores"": {""budget_min"": 0.0, ""budget_max"": 0.0, ""location"": 0.5, ""property_type"": 0.5, ""bedrooms"": 1.0, ""timeline"": 0.0, ""freehold_preferred"": 0.0, ""first_time_buyer"": 1.0, ""myhome_eligible"": 1.0, ""nationality"": 1.0, ""scheme"": 0.0}}"
+P15,extract_lead_info,cloud,claude-opus-5-5,0.0,,1.68,,,,,"You've hit your weekly limit · resets Dec 12, 9pm (UTC)",{}
+P16,classify_priority,local,qwen2.5:1.5b,1.0,True,6.87,154,34,14.7,0.0,,"{""valid_json"": true, ""pred"": ""high""}"
+P16,classify_priority,cloud,claude-opus-5-5,0.0,,1.7,,,,,"You've hit your weekly limit · resets Dec 12, 9pm (UTC)",{}
+P17,classify_priority,local,qwen2.5:1.5b,1.0,True,3.66,162,21,15.0,0.0,,"{""valid_json"": true, ""pred"": ""high""}"
+P17,classify_priority,cloud,claude-opus-5-5,0.0,,1.95,,,,,"You've hit your weekly limit · resets Dec 12, 9pm (UTC)",{}
+P18,classify_priority,local,qwen2.5:1.5b,0.0,True,4.0,160,27,14.9,0.0,,"{""valid_json"": true, ""pred"": ""high""}"
+P18,classify_priority,cloud,claude-opus-5-5,0.0,,1.7,,,,,"You've hit your weekly limit · resets Dec 12, 9pm (UTC)",{}
+P19,classify_priority,local,qwen2.5:1.5b,0.0,True,4.98,160,41,14.6,0.0,,"{""valid_json"": true, ""pred"": ""high""}"
+P19,classify_priority,cloud,claude-opus-5-5,0.0,,1.68,,,,,"You've hit your weekly limit · resets Dec 12, 9pm (UTC)",{}
+P20,classify_priority,local,qwen2.5:1.5b,0.0,True,3.87,164,23,14.9,0.0,,"{""valid_json"": true, ""pred"": ""high""}"
+P20,classify_priority,cloud,claude-opus-5-5,0.0,,1.75,,,,,"You've hit your weekly limit · resets Dec 12, 9pm (UTC)",{}

@@ -7,6 +7,10 @@
   + 0.2 x "no invented dates" (every date in the summary appears in the announcement).
 * draft_reply: rubric = 0.6 x coverage of required points + 0.15 x <= 120 words
   + 0.15 x signed "Alex" + 0.1 x no template placeholders such as "[Your Name]".
+* summarize_lead: same rubric as summarize (key facts + length + no invented numbers).
+* extract_lead_info: field-level accuracy for each extracted field. Score = mean of
+  per-field accuracies. Also reported: valid JSON flag.
+* classify_priority: 1 if the label matches, else 0 (plus valid-JSON flag).
 
 Key facts and required points are lists of alternative phrasings matched case-insensitively,
 so the rubric measures *whether the information is there*, not writing style. It is a proxy for
@@ -94,6 +98,12 @@ def score_urgency(text: str, gold: str) -> dict:
     return {"score": float(label == gold), "valid_json": data is not None, "pred": label}
 
 
+def score_priority(text: str, gold: str) -> dict:
+    data = parse_json(text)
+    label = str((data or {}).get("priority", "")).strip().lower()
+    return {"score": float(label == gold), "valid_json": data is not None, "pred": label}
+
+
 def covered(text: str, groups: list[list[str]]) -> list[bool]:
     t = (text or "").lower()
     return [any(alt.lower() in t for alt in group) for group in groups]
@@ -121,7 +131,6 @@ def score_summary(text: str, source: str, gold_facts: list[list[str]]) -> dict:
     coverage = sum(cov) / len(cov)
     length_ok = words(text) <= 60
     src_dates = dates_in(source)
-    # "5 to 9 January" style ranges: a bare day next to a known month also counts as source
     invented = sorted(d for d in dates_in(text) if d not in src_dates)
     no_new_dates = not invented
     score = 0.6 * coverage + 0.2 * length_ok + 0.2 * no_new_dates
@@ -153,6 +162,65 @@ def score_reply(text: str, gold_must: list[list[str]]) -> dict:
     }
 
 
+def _compare_values(pred_val, gold_val, field_name: str) -> float:
+    """Compare predicted vs gold value for a field, return 1.0 for match, 0.0 for mismatch."""
+    if gold_val is None:
+        return 1.0 if pred_val is None else 0.0
+    if pred_val is None:
+        return 0.0
+    # List comparison (order-insensitive for strings/ints)
+    if isinstance(gold_val, list) and isinstance(pred_val, list):
+        gold_set = set(str(v).lower() for v in gold_val)
+        pred_set = set(str(v).lower() for v in pred_val)
+        return 1.0 if gold_set == pred_set else (0.5 if gold_set & pred_set else 0.0)
+    if isinstance(gold_val, list):
+        return 1.0 if str(pred_val).lower() in [str(v).lower() for v in gold_val] else 0.0
+    if isinstance(pred_val, list):
+        return 1.0 if str(gold_val).lower() in [str(v).lower() for v in pred_val] else 0.0
+    # Boolean
+    if isinstance(gold_val, bool):
+        return 1.0 if bool(pred_val) == gold_val else 0.0
+    # Numeric (budget, bedrooms, yield, etc.)
+    if isinstance(gold_val, (int, float)):
+        try:
+            return 1.0 if abs(float(pred_val) - float(gold_val)) < 0.01 else 0.0
+        except (ValueError, TypeError):
+            return 0.0
+    # String (location, timeline, nationality, etc.)
+    return 1.0 if str(pred_val).strip().lower() == str(gold_val).strip().lower() else 0.0
+
+
+def score_lead_info(text: str, gold: dict) -> dict:
+    data = parse_json(text)
+    valid = isinstance(data, dict)
+    if not valid:
+        return {"score": 0.0, "valid_json": False, "field_scores": {}}
+    fields = [
+        "budget_min",
+        "budget_max",
+        "location",
+        "property_type",
+        "bedrooms",
+        "timeline",
+        "freehold_preferred",
+        "first_time_buyer",
+        "myhome_eligible",
+        "nationality",
+        "bathrooms",
+        "leasehold_min_years",
+        "target_yield",
+        "land_size_sqft_min",
+        "zoning",
+        "scheme",
+    ]
+    field_scores = {}
+    for f in fields:
+        if f in gold:
+            field_scores[f] = _compare_values(data.get(f), gold[f], f)
+    score = sum(field_scores.values()) / len(field_scores) if field_scores else 0.0
+    return {"score": score, "valid_json": True, "field_scores": field_scores}
+
+
 def score_case(case: dict, text: str) -> dict:
     """Dispatch to the scorer for the case's task."""
     g = case["gold"]
@@ -164,4 +232,10 @@ def score_case(case: dict, text: str) -> dict:
         return score_summary(text, case["input"], g["facts"])
     if case["task"] == "draft_reply":
         return score_reply(text, g["must"])
+    if case["task"] == "summarize_lead":
+        return score_summary(text, case["input"], g["facts"])
+    if case["task"] == "extract_lead_info":
+        return score_lead_info(text, g)
+    if case["task"] == "classify_priority":
+        return score_priority(text, g["priority"])
     raise ValueError(case["task"])

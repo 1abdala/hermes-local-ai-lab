@@ -1,0 +1,8 @@
+{
+  "backend": "cloud",
+  "label": "claude-opus-5-5 (cloud, Claude Code CLI)",
+  "model": "claude-opus-5-5",
+  "suite": "property",
+  "host": "Linux 7.0.0-1020-azure",
+  "finished": "2026-12-09 06:04:40 UTC"
+}

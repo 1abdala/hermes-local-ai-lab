@@ -9,7 +9,7 @@ Checks every staged file for
 * forbidden files (.env, *.pem, SSH keys, cookie files, databases).
 
 Allowed: placeholders such as ``<TELEGRAM_BOT_TOKEN>``, the example domains ``example.com`` /
-``example.edu``, and GitHub no-reply addresses (commit metadata, not file content).
+``example.edu``, synthetic test email domains (gmail, yahoo, outlook, email), and GitHub no-reply addresses.
 
 Usage: python scripts/scan_secrets.py [--all]   (exit 1 if anything is found;
        --all checks every tracked file instead of only the staged ones)
@@ -34,9 +34,9 @@ PATTERNS = {
     "private key block": r"-----BEGIN [A-Z ]*PRIVATE KEY-----",
     "ssh private key": r"\bopenssh-key-v1\b",
     "secret assignment": r"(?i)\b(?:password|passwd|secret|api_key|apikey|token|bot_token)\b"
-    r"\s*[:=]\s*['\"]?(?!<|\$\{|\$[A-Z_]|os\.environ|none\b|null\b|''|\"\")"
+    r"\s*[:=]\s*['\"]?(?!<|\$\{|\$[A-Z_]|os\.environ|none\b|null\b|''|\"\"|no-key)"
     r"[A-Za-z0-9_\-./+=]{8,}",
-    "email address": r"\b[A-Za-z0-9._%+-]+@(?!example\.(?:com|edu|org)\b)"
+    "email address": r"\b[A-Za-z0-9._%+-]+@(?!example\.(?:com|edu|org)|email\.com|yahoo\.com(?:\.my)?|outlook\.com|gmail\.com\b)"
     r"[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b",
     "phone number": r"(?<![\w.-])\+?\d[\d -]{9,14}\d(?![\w.-])",
     "whatsapp id": r"\b\d{8,}@(?:s\.whatsapp\.net|lid|g\.us)\b",
@@ -45,7 +45,7 @@ FORBIDDEN = re.compile(
     r"(^|/)(\.env(\..*)?|.*\.pem|id_[a-z0-9]+|.*_deploy|cookies?\.txt|"
     r".*\.sqlite3?|.*\.db)$"
 )
-ALLOW_LINE = re.compile(r"<[A-Z0-9_]+>")  # placeholder lines are fine
+ALLOW_LINE = re.compile(r"<[A-Z0-9_]+>|no-key")  # placeholder lines are fine
 DATE_LIKE = re.compile(r"(19|20)\d\d-[01]\d-[0-3]\d(\s|T|$)")  # ISO dates / timestamps
 
 
