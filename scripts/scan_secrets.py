@@ -94,7 +94,8 @@ def main() -> int:
         print("RESULT: clean, no secrets or personal data found")
         return 0
     for f, n, name, hit in findings:
-        shown = hit if name in ("forbidden file type", "phone number") else hit[:6] + "…"
+        # never echo a full secret: show the file name, or only the first 3 characters
+        shown = hit if name == "forbidden file type" else hit[:3] + "…(masked)"
         print(f"  {f}:{n}: {name}: {shown}")
     print(f"RESULT: {len(findings)} finding(s); fix before committing")
     return 1
