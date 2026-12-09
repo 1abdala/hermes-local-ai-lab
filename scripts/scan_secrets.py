@@ -11,7 +11,8 @@ Checks every staged file for
 Allowed: placeholders such as ``<TELEGRAM_BOT_TOKEN>``, the example domains ``example.com`` /
 ``example.edu``, and GitHub no-reply addresses (commit metadata, not file content).
 
-Usage: python scripts/scan_secrets.py   (exit 1 if anything is found)
+Usage: python scripts/scan_secrets.py [--all]   (exit 1 if anything is found;
+       --all checks every tracked file instead of only the staged ones)
 """
 
 from __future__ import annotations
@@ -47,9 +48,12 @@ FORBIDDEN = re.compile(
 ALLOW_LINE = re.compile(r"<[A-Z0-9_]+>")  # placeholder lines are fine
 
 
-def staged_files() -> list[str]:
+def staged_files(all_files: bool = False) -> list[str]:
+    """Files to check: staged changes, or every tracked file with ``--all``."""
     out = subprocess.run(
-        ["git", "diff", "--cached", "--name-only", "--diff-filter=ACM"],
+        ["git", "ls-files"]
+        if all_files
+        else ["git", "diff", "--cached", "--name-only", "--diff-filter=ACM"],
         cwd=ROOT,
         capture_output=True,
         text=True,
@@ -66,7 +70,8 @@ def private_terms() -> list[str]:
 
 
 def main() -> int:
-    files = staged_files()
+    all_files = "--all" in sys.argv
+    files = staged_files(all_files)
     terms = [t.lower() for t in private_terms()]
     findings = []
     for f in files:
@@ -89,7 +94,8 @@ def main() -> int:
             for t in terms:
                 if t in low:
                     findings.append((f, n, "private term", "<from private_terms.txt>"))
-    print(f"Privacy scan: {len(files)} staged file(s), {len(terms)} private term(s) checked")
+    kind = "tracked" if all_files else "staged"
+    print(f"Privacy scan: {len(files)} {kind} file(s), {len(terms)} private term(s) checked")
     if not findings:
         print("RESULT: clean, no secrets or personal data found")
         return 0
